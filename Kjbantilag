@@ -1,0 +1,131 @@
+-- MAXIMUM ANTI-LAG v5.0 - No GUI, Ultra Aggressive
+if not game:IsLoaded() then game.Loaded:Wait() end
+
+local Lighting = game:GetService("Lighting")
+local Workspace = game:GetService("Workspace")
+local Players = game:GetService("Players")
+local StarterGui = game:GetService("StarterGui")
+local RunService = game:GetService("RunService")
+
+-- ========================================
+-- EXTREME RENDERING NUKES
+-- ========================================
+settings().Rendering.QualityLevel = 0
+settings().Rendering.MeshCacheSize = 0
+settings().Rendering.EagerBulkExecution = true
+
+-- Force lowest quality lighting
+Lighting.GlobalShadows = false
+Lighting.Brightness = 0
+Lighting.Ambient = Color3.fromRGB(30, 30, 30)
+Lighting.EnvironmentDiffuseScale = 0
+Lighting.EnvironmentSpecularScale = 0
+Lighting.FogEnd = 9e9
+Lighting.OutdoorAmbient = Color3.fromRGB(30, 30, 30)
+Lighting.ClockTime = 12 -- Disable day/night cycles
+Lighting.GeographicLatitude = 0
+if Lighting:FindFirstChildOfClass("Atmosphere") then Lighting:FindFirstChildOfClass("Atmosphere"):Destroy() end
+if Lighting:FindFirstChildOfClass("Sky") then Lighting:FindFirstChildOfClass("Sky"):Destroy() end
+Instance.new("Sky", Lighting).SkyboxBk = "" -- Blank sky
+
+-- ========================================
+-- TERRAIN & WATER ANNIHILATION
+-- ========================================
+local terrain = Workspace.Terrain
+terrain.WaterWaveSize = 0
+terrain.WaterWaveSpeed = 0
+terrain.WaterReflectance = 0
+terrain.WaterTransparency = 1
+terrain.WaterEnabled = false
+
+-- ========================================
+-- MASTER OBLITERATOR
+-- ========================================
+local function obliterate(obj)
+    -- Visuals
+    if obj:IsA("Texture") or obj:IsA("Decal") or obj:IsA("SurfaceAppearance") then obj:Destroy()
+    elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam") or 
+           obj:IsA("Smoke") or obj:IsA("Fire") or obj:IsA("Sparkles") then obj.Enabled = false
+    -- Lights
+    elseif obj:IsA("PointLight") or obj:IsA("SurfaceLight") or obj:IsA("SpotLight") then obj:Destroy()
+    -- Meshes
+    elseif obj:IsA("SpecialMesh") then obj.TextureId = ""
+    -- Parts
+    elseif obj:IsA("BasePart") then
+        obj.Material = Enum.Material.SmoothPlastic
+        obj.Reflectance = 0
+        obj.Color = Color3.new(0.5, 0.5, 0.5) -- Uniform color
+        obj.TopSurface = Enum.SurfaceType.Smooth
+        obj.BottomSurface = Enum.SurfaceType.Smooth
+    -- Sounds
+    elseif obj:IsA("Sound") then obj.Volume = 0
+    -- GUI in workspace
+    elseif obj:IsA("BillboardGui") or obj:IsA("SurfaceGui") then obj:Destroy()
+    -- Clothing
+    elseif obj:IsA("Shirt") or obj:IsA("Pants") then obj:Destroy()
+    elseif obj:IsA("Accessory") then obj:Destroy()
+    -- Humanoid visuals
+    elseif obj:IsA("Humanoid") then
+        obj.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+    end
+end
+
+-- ========================================
+-- CAMERA OPTIMIZATION
+-- ========================================
+local camera = Workspace.CurrentCamera
+if camera then
+    camera.FieldOfView = 50 -- Reduce render load
+end
+
+-- ========================================
+-- CHARACTER PURGE
+-- ========================================
+local function purgeCharacter(character)
+    wait(0.1)
+    for _, obj in ipairs(character:GetDescendants()) do obliterate(obj) end
+end
+
+local localPlayer = Players.LocalPlayer
+if localPlayer.Character then purgeCharacter(localPlayer.Character) end
+localPlayer.CharacterAdded:Connect(purgeCharacter)
+
+-- ========================================
+-- FULL WORLD PURGE
+-- ========================================
+for _, obj in ipairs(Workspace:GetDescendants()) do obliterate(obj) end
+for _, obj in ipairs(Players:GetPlayers()) do
+    if obj.Character then
+        for _, part in ipairs(obj.Character:GetDescendants()) do obliterate(part) end
+    end
+end
+
+-- ========================================
+-- CONTINUOUS PROTECTION
+-- ========================================
+Workspace.DescendantAdded:Connect(obliterate)
+Players.PlayerAdded:Connect(function(player)
+    player.CharacterAdded:Connect(function(char) wait(0.5); purgeCharacter(char) end)
+end)
+
+-- ========================================
+-- DISABLE ANIMATIONS
+-- ========================================
+RunService.RenderStepped:Connect(function()
+    local char = localPlayer.Character
+    if char then
+        local humanoid = char:FindFirstChildOfClass("Humanoid")
+        if humanoid then
+            humanoid:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
+        end
+    end
+end)
+
+-- ========================================
+-- NOTIFICATION
+-- ========================================
+StarterGui:SetCore("SendNotification", {
+    Title = "âœ… MAXIMUM ANTI-LAG",
+    Text = "Everything optimized. Quality = 0.",
+    Duration = 2
+})
